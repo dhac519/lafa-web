@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Store, ShoppingCart, Package, BarChart3, LogOut } from 'lucide-react';
+import { Store, ShoppingCart, Package, BarChart3, Users, LogOut } from 'lucide-react';
 import LoginPage from './pages/LoginPage';
 import PosPage from './pages/PosPage';
 import CatalogPage from './pages/CatalogPage';
 import MovementsPage from './pages/MovementsPage';
+import UsersPage from './pages/UsersPage';
 
 export default function App() {
   const [user, setUser] = useState(() => {
@@ -26,6 +27,7 @@ export default function App() {
     { id: 'pos', label: 'Caja (POS)', icon: ShoppingCart },
     { id: 'catalog', label: 'Cuadernos y Stock', icon: Package },
     { id: 'movements', label: 'Caja y Reportes', icon: BarChart3 },
+    ...(user.role === 'ADMIN' ? [{ id: 'users', label: 'Usuarios', icon: Users }] : []),
   ];
 
   return (
@@ -86,6 +88,7 @@ export default function App() {
         {activeTab === 'pos' && <PosPage />}
         {activeTab === 'catalog' && <CatalogPage user={user} />}
         {activeTab === 'movements' && <MovementsPage user={user} />}
+        {activeTab === 'users' && user.role === 'ADMIN' && <UsersPage />}
       </main>
 
       {/* Navegación Inferior Móvil */}

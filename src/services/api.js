@@ -37,7 +37,12 @@ async function request(path, options = {}) {
 
 export const authApi = {
   login: (body) => request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
-  register: (body) => request('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+};
+
+export const usersApi = {
+  getAll: () => request('/users'),
+  create: (body) => request('/users', { method: 'POST', body: JSON.stringify(body) }),
+  toggle: (id) => request(`/users/${id}/toggle`, { method: 'PATCH' }),
 };
 
 export const notebooksApi = {
