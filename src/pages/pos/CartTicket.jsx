@@ -1,25 +1,44 @@
-import { ShoppingCart, Trash2, CheckCircle2 } from 'lucide-react';
+import { useState } from 'react';
+import { ShoppingCart, Trash2, CheckCircle2, UserPlus } from 'lucide-react';
 
 const PAYMENT_METHODS = [
   { id: 'CASH', label: 'Efectivo' },
   { id: 'TRANSFER', label: 'Yape / Transf.' },
   { id: 'CARD', label: 'Tarjeta' },
+  { id: 'CREDIT', label: 'Fiado' },
 ];
 
 export default function CartTicket({
   cart,
   paymentMethod,
+  customers = [],
+  customerId = '',
   loading,
   message,
   onUpdateItem,
   onRemoveItem,
   onPaymentMethodChange,
+  onCustomerChange,
+  onQuickCreateCustomer,
   onCheckout,
 }) {
+  const [showNewCustomer, setShowNewCustomer] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+
   const total = cart.reduce(
     (sum, item) => sum + (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0),
     0
   );
+
+  async function handleAddCustomer(e) {
+    e.preventDefault();
+    if (!newName.trim()) return;
+    await onQuickCreateCustomer(newName.trim(), newPhone.trim());
+    setNewName('');
+    setNewPhone('');
+    setShowNewCustomer(false);
+  }
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-5 flex flex-col h-fit sticky top-4 shadow-sm">
@@ -94,7 +113,7 @@ export default function CartTicket({
       <div className="border-t border-slate-200 pt-4 space-y-4">
         <div>
           <label className="block text-xs font-medium text-slate-500 mb-1.5">Método de Pago</label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
             {PAYMENT_METHODS.map((pm) => (
               <button
                 key={pm.id}
@@ -102,7 +121,9 @@ export default function CartTicket({
                 onClick={() => onPaymentMethodChange(pm.id)}
                 className={`py-2 px-2 rounded-lg text-xs font-semibold border transition cursor-pointer ${
                   paymentMethod === pm.id
-                    ? 'bg-indigo-600 text-white border-indigo-600'
+                    ? pm.id === 'CREDIT'
+                      ? 'bg-amber-500 text-white border-amber-500'
+                      : 'bg-indigo-600 text-white border-indigo-600'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -112,6 +133,62 @@ export default function CartTicket({
           </div>
         </div>
 
+        {paymentMethod === 'CREDIT' && (
+          <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-2 text-xs">
+            <div className="flex items-center justify-between">
+              <label className="font-semibold text-amber-900">Cliente que fía *</label>
+              <button
+                type="button"
+                onClick={() => setShowNewCustomer((s) => !s)}
+                className="text-amber-700 font-semibold flex items-center gap-1 hover:underline cursor-pointer"
+              >
+                <UserPlus className="w-3.5 h-3.5" /> Nuevo
+              </button>
+            </div>
+
+            {showNewCustomer ? (
+              <form onSubmit={handleAddCustomer} className="space-y-1.5">
+                <input
+                  type="text"
+                  required
+                  placeholder="Nombre del cliente *"
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded"
+                />
+                <div className="flex gap-1.5">
+                  <input
+                    type="text"
+                    placeholder="Teléfono (opc.)"
+                    value={newPhone}
+                    onChange={(e) => setNewPhone(e.target.value)}
+                    className="flex-1 px-2.5 py-1.5 bg-white border border-amber-300 rounded"
+                  />
+                  <button
+                    type="submit"
+                    className="px-3 py-1.5 bg-amber-600 text-white font-semibold rounded cursor-pointer"
+                  >
+                    Crear
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <select
+                value={customerId}
+                onChange={(e) => onCustomerChange(e.target.value)}
+                className="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded font-medium"
+              >
+                <option value="">-- Selecciona cliente --</option>
+                {customers.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} {Number(c.pendingBalance) > 0 ? `(Debe S/ ${Number(c.pendingBalance).toFixed(2)})` : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+
         <div className="flex justify-between items-center text-xl font-bold text-slate-900">
           <span>Total</span>
           <span>S/ {total.toFixed(2)}</span>
@@ -120,9 +197,15 @@ export default function CartTicket({
         <button
           disabled={cart.length === 0 || loading}
           onClick={onCheckout}
-          className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold rounded-xl transition cursor-pointer"
+          className={`w-full py-3 disabled:bg-slate-300 text-white font-bold rounded-xl transition cursor-pointer ${
+            paymentMethod === 'CREDIT' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-emerald-600 hover:bg-emerald-700'
+          }`}
         >
-          {loading ? 'Procesando...' : `Cobrar S/ ${total.toFixed(2)}`}
+          {loading
+            ? 'Procesando...'
+            : paymentMethod === 'CREDIT'
+              ? `Anotar Fiado S/ ${total.toFixed(2)}`
+              : `Cobrar S/ ${total.toFixed(2)}`}
         </button>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { notebooksApi, productsApi, salesApi } from '../../services/api';
+import { customersApi, notebooksApi, productsApi, salesApi } from '../../services/api';
 import ProductGrid from './ProductGrid';
 import CartTicket from './CartTicket';
 import FreeSaleModal from './FreeSaleModal';
@@ -7,16 +7,19 @@ import FreeSaleModal from './FreeSaleModal';
 export default function PosPage() {
   const [notebooks, setNotebooks] = useState([]);
   const [products, setProducts] = useState([]);
+  const [customers, setCustomers] = useState([]);
   const [selectedNotebook, setSelectedNotebook] = useState('');
   const [search, setSearch] = useState('');
   const [cart, setCart] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState('CASH');
+  const [customerId, setCustomerId] = useState('');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState(null);
   const [showFreeModal, setShowFreeModal] = useState(false);
 
   useEffect(() => {
     notebooksApi.getAll().then(setNotebooks).catch((err) => setMessage({ type: 'error', text: err.message }));
+    customersApi.getAll().then(setCustomers).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -71,12 +74,23 @@ export default function PosPage() {
     setCart((prev) => prev.filter((item) => item.key !== key));
   }
 
+  async function handleQuickCreateCustomer(name, phone) {
+    const created = await customersApi.create({ name, phone, notes: null });
+    setCustomers((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+    setCustomerId(String(created.id));
+  }
+
   async function handleCheckout() {
     if (cart.length === 0) return;
+    if (paymentMethod === 'CREDIT' && !customerId) {
+      setMessage({ type: 'error', text: 'Selecciona o crea un cliente para registrar el fiado.' });
+      return;
+    }
     setLoading(true);
     setMessage(null);
     try {
       const sale = await salesApi.create({
+        customerId: paymentMethod === 'CREDIT' ? Number(customerId) : null,
         paymentMethod,
         items: cart.map((item) => ({
           productId: item.productId,
@@ -90,7 +104,10 @@ export default function PosPage() {
       loadProducts();
       setMessage({
         type: 'success',
-        text: `¡Venta #${sale.id} registrada por S/ ${Number(sale.total).toFixed(2)}!`,
+        text:
+          paymentMethod === 'CREDIT'
+            ? `¡Fiado #${sale.id} anotado a ${sale.customerName} por S/ ${Number(sale.total).toFixed(2)}!`
+            : `¡Venta #${sale.id} registrada por S/ ${Number(sale.total).toFixed(2)}!`,
       });
     } catch (err) {
       setMessage({ type: 'error', text: err.message });
@@ -115,11 +132,15 @@ export default function PosPage() {
       <CartTicket
         cart={cart}
         paymentMethod={paymentMethod}
+        customers={customers}
+        customerId={customerId}
         loading={loading}
         message={message}
         onUpdateItem={updateItem}
         onRemoveItem={removeItem}
         onPaymentMethodChange={setPaymentMethod}
+        onCustomerChange={setCustomerId}
+        onQuickCreateCustomer={handleQuickCreateCustomer}
         onCheckout={handleCheckout}
       />
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Search, Receipt, Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import { Search, Receipt, Plus, Trash2, CheckCircle2, PackagePlus } from 'lucide-react';
 import { notebooksApi, productsApi } from '../../services/api';
+import { MARKUP_CATEGORIES, calcMarginPct, calcSuggestedRange } from '../../utils/markupSuggestions';
 
 export default function BatchRestockPage() {
   const [notebooks, setNotebooks] = useState([]);
@@ -35,11 +36,15 @@ export default function BatchRestockPage() {
           notebookName: p.notebookName,
           unit: p.unit,
           currentStock: p.stock,
+          byPack: false,
+          packs: '1',
+          unitsPerPack: '6',
           quantity: '1',
           subtotalCost: '',
           newCostPrice: p.costPrice != null ? String(p.costPrice) : '',
           newSalePrice: String(p.salePrice),
           newExpirationDate: p.expirationDate || '',
+          markupCategoryId: '',
         },
       ];
     });
@@ -47,7 +52,22 @@ export default function BatchRestockPage() {
 
   function updateItem(productId, field, value) {
     setItems((prev) =>
-      prev.map((i) => (i.productId === productId ? { ...i, [field]: value } : i))
+      prev.map((i) => {
+        if (i.productId !== productId) return i;
+        const next = { ...i, [field]: value };
+        if (next.byPack && (field === 'packs' || field === 'unitsPerPack' || field === 'byPack')) {
+          const totalUnits = (Number(next.packs) || 0) * (Number(next.unitsPerPack) || 0);
+          if (totalUnits > 0) next.quantity = String(totalUnits);
+        }
+        if (field === 'subtotalCost' || field === 'quantity' || field === 'packs' || field === 'unitsPerPack') {
+          const qty = Number(next.quantity);
+          const sub = Number(next.subtotalCost);
+          if (qty > 0 && sub > 0) {
+            next.newCostPrice = (sub / qty).toFixed(2);
+          }
+        }
+        return next;
+      })
     );
   }
 
@@ -203,21 +223,61 @@ export default function BatchRestockPage() {
           ) : (
             items.map((item) => (
               <div key={item.productId} className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
-                <div className="flex justify-between items-center">
+                <div className="flex flex-wrap justify-between items-center gap-2">
                   <div>
                     <span className="font-bold text-sm text-slate-800">{item.name}</span>
                     <span className="text-xs text-slate-500 ml-2">
                       ({item.notebookName} • Stock actual: {item.currentStock})
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => removeItem(item.productId)}
-                    className="text-slate-400 hover:text-rose-600 cursor-pointer"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => updateItem(item.productId, 'byPack', !item.byPack)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-semibold flex items-center gap-1 cursor-pointer border ${
+                        item.byPack
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-white text-slate-600 border-slate-300'
+                      }`}
+                    >
+                      <PackagePlus className="w-3 h-3" /> Por paquete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.productId)}
+                      className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
+
+                {item.byPack && (
+                  <div className="grid grid-cols-2 gap-2 p-2 bg-indigo-50/70 border border-indigo-200 rounded-lg text-xs">
+                    <div>
+                      <label className="text-indigo-700 font-medium block mb-0.5">Cant. Paquetes</label>
+                      <input
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={item.packs}
+                        onChange={(e) => updateItem(item.productId, 'packs', e.target.value)}
+                        className="w-full px-2 py-1 bg-white border border-indigo-200 rounded"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-indigo-700 font-medium block mb-0.5">Unidades x Paquete</label>
+                      <input
+                        type="number"
+                        min="1"
+                        step="1"
+                        value={item.unitsPerPack}
+                        onChange={(e) => updateItem(item.productId, 'unitsPerPack', e.target.value)}
+                        className="w-full px-2 py-1 bg-white border border-indigo-200 rounded"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs">
                   <div>
@@ -274,6 +334,44 @@ export default function BatchRestockPage() {
                     />
                   </div>
                 </div>
+
+                {(() => {
+                  const cat = MARKUP_CATEGORIES.find((c) => c.id === item.markupCategoryId);
+                  const range = calcSuggestedRange(item.newCostPrice, cat);
+                  const margin = calcMarginPct(item.newCostPrice, item.newSalePrice);
+                  return (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={item.markupCategoryId}
+                          onChange={(e) => updateItem(item.productId, 'markupCategoryId', e.target.value)}
+                          className="px-2 py-1 bg-white border border-slate-200 rounded text-[11px]"
+                        >
+                          <option value="">Categoría (recargo sugerido)...</option>
+                          {MARKUP_CATEGORIES.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.label} (+{c.minPct}–{c.maxPct}%)
+                            </option>
+                          ))}
+                        </select>
+                        {range && (
+                          <button
+                            type="button"
+                            onClick={() => updateItem(item.productId, 'newSalePrice', range.recommendedPrice)}
+                            className="px-2 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded font-semibold cursor-pointer"
+                          >
+                            Sugerido: S/ {range.minPrice}–{range.maxPrice} (Usar S/ {range.recommendedPrice})
+                          </button>
+                        )}
+                      </div>
+                      {margin !== null && (
+                        <span className={`font-semibold ${Number(margin) < 5 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                          Margen actual: +{margin}%
+                        </span>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             ))
           )}

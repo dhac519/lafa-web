@@ -69,11 +69,19 @@ export const productsApi = {
 export const salesApi = {
   create: (body) => request('/sales', { method: 'POST', body: JSON.stringify(body) }),
   getAll: (notebookId = '', page = 0) => {
-    const params = new URLSearchParams({ page: String(page), size: '30' });
+    const params = new URLSearchParams({ page: String(page), size: '50' });
     if (notebookId) params.append('notebookId', String(notebookId));
     return request(`/sales?${params.toString()}`);
   },
+  update: (id, body) => request(`/sales/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   cancel: (id) => request(`/sales/${id}/cancel`, { method: 'PATCH' }),
+  remove: (id) => request(`/sales/${id}`, { method: 'DELETE' }),
+};
+
+export const customersApi = {
+  getAll: () => request('/customers'),
+  create: (body) => request('/customers', { method: 'POST', body: JSON.stringify(body) }),
+  pay: (id, body) => request(`/customers/${id}/pay`, { method: 'POST', body: JSON.stringify(body) }),
 };
 
 export const cashClosesApi = {

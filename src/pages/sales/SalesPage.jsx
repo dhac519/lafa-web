@@ -1,12 +1,21 @@
 import { useEffect, useState } from 'react';
-import { ReceiptText, XCircle } from 'lucide-react';
+import { ReceiptText, Pencil, Trash2, XCircle } from 'lucide-react';
 import { notebooksApi, salesApi } from '../../services/api';
+import SaleEditModal from './SaleEditModal';
+
+const PAYMENT_LABELS = {
+  CASH: 'Efectivo',
+  TRANSFER: 'Yape / Transf.',
+  CARD: 'Tarjeta',
+  CREDIT: 'Fiado',
+};
 
 export default function SalesPage({ user }) {
   const isAdmin = user?.role === 'ADMIN';
   const [notebooks, setNotebooks] = useState([]);
   const [sales, setSales] = useState([]);
   const [selectedNotebook, setSelectedNotebook] = useState('');
+  const [editingSale, setEditingSale] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -23,7 +32,10 @@ export default function SalesPage({ user }) {
     setError('');
     try {
       const page = await salesApi.getAll(selectedNotebook);
-      setSales(page.content || []);
+      const sorted = [...(page.content || [])].sort(
+        (a, b) => new Date(b.saleDate) - new Date(a.saleDate)
+      );
+      setSales(sorted);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -35,6 +47,16 @@ export default function SalesPage({ user }) {
     if (!window.confirm(`¿Anular la venta #${saleId}? Se devolverá el stock de los productos.`)) return;
     try {
       await salesApi.cancel(saleId);
+      loadSales();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleDelete(saleId) {
+    if (!window.confirm(`¿Eliminar definitivamente la venta #${saleId}? Se restaurará el stock de los productos.`)) return;
+    try {
+      await salesApi.remove(saleId);
       loadSales();
     } catch (err) {
       setError(err.message);
@@ -82,59 +104,109 @@ export default function SalesPage({ user }) {
         {loading ? (
           <p className="py-10 text-center text-slate-400 text-sm">Cargando ventas...</p>
         ) : (
-          <div className="space-y-3">
-            {sales.map((sale) => (
-              <div
-                key={sale.id}
-                className={`p-4 rounded-xl border ${
-                  sale.status === 'CANCELLED'
-                    ? 'bg-slate-50 border-slate-200 opacity-70'
-                    : 'bg-white border-slate-200'
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
-                  <div>
-                    <span className="font-bold text-slate-900">Ticket #{sale.id}</span>
-                    <span className="text-xs text-slate-500 ml-2">
-                      {new Date(sale.saleDate).toLocaleString()} • por {sale.sellerName} • {sale.paymentMethod}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    {sale.status === 'CANCELLED' ? (
-                      <span className="text-xs font-bold px-2 py-0.5 bg-rose-100 text-rose-700 rounded">
-                        ANULADA
+          <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                <tr>
+                  <th className="py-3 px-4">Fecha</th>
+                  <th className="py-3 px-4">Ticket</th>
+                  <th className="py-3 px-4">Pago / Cliente</th>
+                  <th className="py-3 px-4">Detalle</th>
+                  <th className="py-3 px-4 text-right">Total</th>
+                  <th className="py-3 px-4 text-center">Estado</th>
+                  {isAdmin && <th className="py-3 px-4 text-right">Acciones</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {sales.map((sale) => (
+                  <tr
+                    key={sale.id}
+                    className={sale.status === 'CANCELLED' ? 'bg-slate-50 opacity-65' : 'hover:bg-slate-50/70'}
+                  >
+                    <td className="py-3 px-4 whitespace-nowrap text-xs text-slate-600">
+                      {new Date(sale.saleDate).toLocaleString('es-PE', {
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                      })}
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <span className="font-bold text-slate-900">#{sale.id}</span>
+                      <span className="block text-[11px] text-slate-400">{sale.sellerName}</span>
+                    </td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold ${
+                          sale.paymentMethod === 'CREDIT'
+                            ? 'bg-amber-100 text-amber-800'
+                            : 'bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        {PAYMENT_LABELS[sale.paymentMethod] || sale.paymentMethod}
                       </span>
-                    ) : (
-                      isAdmin && (
-                        <button
-                          onClick={() => handleCancel(sale.id)}
-                          className="text-xs text-rose-600 hover:bg-rose-50 px-2 py-1 rounded flex items-center gap-1 font-semibold cursor-pointer"
-                        >
-                          <XCircle className="w-3.5 h-3.5" /> Anular
-                        </button>
-                      )
-                    )}
-                    <span className="text-lg font-bold text-emerald-600">
+                      {sale.customerName && (
+                        <span className="block text-xs font-medium text-amber-700 mt-0.5">
+                          {sale.customerName}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-xs text-slate-600 space-y-0.5 min-w-[220px]">
+                      {sale.items.map((item) => (
+                        <div key={item.id}>
+                          <span className="font-semibold text-indigo-600">[{item.notebookName}]</span>{' '}
+                          {item.quantity} x {item.description}{' '}
+                          <span className="text-slate-400">(S/ {Number(item.unitPrice).toFixed(2)})</span>
+                        </div>
+                      ))}
+                    </td>
+                    <td className="py-3 px-4 text-right font-bold text-emerald-600 whitespace-nowrap">
                       S/ {Number(sale.total).toFixed(2)}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="mt-2 space-y-1 text-xs text-slate-600">
-                  {sale.items.map((item) => (
-                    <div key={item.id} className="flex justify-between">
-                      <span>
-                        <span className="font-semibold text-indigo-600">[{item.notebookName}]</span>{' '}
-                        {item.quantity} x {item.description} (S/ {Number(item.unitPrice).toFixed(2)})
-                      </span>
-                      <span className="font-semibold text-slate-800">
-                        S/ {Number(item.subtotal).toFixed(2)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
+                    </td>
+                    <td className="py-3 px-4 text-center whitespace-nowrap">
+                      {sale.status === 'CANCELLED' ? (
+                        <span className="text-xs font-bold px-2 py-0.5 bg-rose-100 text-rose-700 rounded">
+                          ANULADA
+                        </span>
+                      ) : (
+                        <span className="text-xs font-semibold px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded">
+                          OK
+                        </span>
+                      )}
+                    </td>
+                    {isAdmin && (
+                      <td className="py-3 px-4 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1">
+                          {sale.status !== 'CANCELLED' && (
+                            <>
+                              <button
+                                onClick={() => setEditingSale(sale)}
+                                title="Editar venta"
+                                className="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded-lg cursor-pointer"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </button>
+                              <button
+                                onClick={() => handleCancel(sale.id)}
+                                title="Anular venta"
+                                className="p-1.5 text-amber-600 hover:bg-amber-50 rounded-lg cursor-pointer"
+                              >
+                                <XCircle className="w-4 h-4" />
+                              </button>
+                            </>
+                          )}
+                          <button
+                            onClick={() => handleDelete(sale.id)}
+                            title="Eliminar venta y restaurar stock"
+                            className="p-1.5 text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             {sales.length === 0 && (
               <p className="py-10 text-center text-slate-400 text-sm">
                 No hay ventas registradas para este filtro.
@@ -143,6 +215,14 @@ export default function SalesPage({ user }) {
           </div>
         )}
       </div>
+
+      {editingSale && (
+        <SaleEditModal
+          sale={editingSale}
+          onClose={() => setEditingSale(null)}
+          onSaved={loadSales}
+        />
+      )}
     </div>
   );
 }

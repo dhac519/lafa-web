@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { X, PackagePlus } from 'lucide-react';
+import { MARKUP_CATEGORIES, calcMarginPct, calcSuggestedRange } from '../../utils/markupSuggestions';
 
 export default function ProductFormModal({ notebooks, product, onClose, onSave }) {
   const isEditing = Boolean(product);
@@ -17,6 +18,25 @@ export default function ProductFormModal({ notebooks, product, onClose, onSave }
     notes: '',
   });
   const [saving, setSaving] = useState(false);
+  const [packCalc, setPackCalc] = useState({ enabled: false, packs: '1', unitsPerPack: '6', totalCost: '' });
+  const [markupCategoryId, setMarkupCategoryId] = useState('');
+
+  function applyPackCalc(nextCalc) {
+    setPackCalc(nextCalc);
+    const packs = Number(nextCalc.packs) || 0;
+    const units = Number(nextCalc.unitsPerPack) || 0;
+    const total = Number(nextCalc.totalCost) || 0;
+    const qty = packs * units;
+    setForm((prev) => ({
+      ...prev,
+      ...(qty > 0 && !isEditing ? { stock: String(qty) } : {}),
+      ...(qty > 0 && total > 0 ? { costPrice: (total / qty).toFixed(2) } : {}),
+    }));
+  }
+
+  const selectedCat = MARKUP_CATEGORIES.find((c) => c.id === markupCategoryId);
+  const suggestedRange = calcSuggestedRange(form.costPrice, selectedCat);
+  const currentMargin = calcMarginPct(form.costPrice, form.salePrice);
 
   useEffect(() => {
     if (product) {
@@ -123,6 +143,57 @@ export default function ProductFormModal({ notebooks, product, onClose, onSave }
             </select>
           </div>
 
+          <div className="sm:col-span-2 bg-indigo-50/60 border border-indigo-200 rounded-xl p-3 space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-indigo-800 flex items-center gap-1.5">
+                <PackagePlus className="w-4 h-4" /> ¿Compraste por paquete / caja? (Calcula costo unitario)
+              </span>
+              <button
+                type="button"
+                onClick={() => setPackCalc((p) => ({ ...p, enabled: !p.enabled }))}
+                className="text-xs font-semibold text-indigo-600 hover:underline cursor-pointer"
+              >
+                {packCalc.enabled ? 'Ocultar' : 'Usar calculadora'}
+              </button>
+            </div>
+            {packCalc.enabled && (
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <label className="text-indigo-700 block mb-0.5">Paquetes</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={packCalc.packs}
+                    onChange={(e) => applyPackCalc({ ...packCalc, packs: e.target.value })}
+                    className="w-full px-2 py-1.5 bg-white border border-indigo-200 rounded"
+                  />
+                </div>
+                <div>
+                  <label className="text-indigo-700 block mb-0.5">Unid. x Paquete</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={packCalc.unitsPerPack}
+                    onChange={(e) => applyPackCalc({ ...packCalc, unitsPerPack: e.target.value })}
+                    className="w-full px-2 py-1.5 bg-white border border-indigo-200 rounded"
+                  />
+                </div>
+                <div>
+                  <label className="text-indigo-700 block mb-0.5">Pagado total S/</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="Ej. 30.00"
+                    value={packCalc.totalCost}
+                    onChange={(e) => applyPackCalc({ ...packCalc, totalCost: e.target.value })}
+                    className="w-full px-2 py-1.5 bg-white border border-indigo-200 rounded"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           <div>
             <label className="block font-medium text-slate-700 mb-1">Precio Compra S/ (opcional)</label>
             <input
@@ -137,7 +208,12 @@ export default function ProductFormModal({ notebooks, product, onClose, onSave }
           </div>
 
           <div>
-            <label className="block font-medium text-slate-700 mb-1">Precio Venta S/ *</label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="font-medium text-slate-700">Precio Venta S/ *</label>
+              {currentMargin !== null && (
+                <span className="text-xs font-semibold text-emerald-700">+{currentMargin}% ganancia</span>
+              )}
+            </div>
             <input
               type="number"
               step="0.01"
@@ -148,6 +224,31 @@ export default function ProductFormModal({ notebooks, product, onClose, onSave }
               placeholder="Ej. 4.20"
               className="w-full px-3 py-2 border border-slate-300 rounded-lg"
             />
+          </div>
+
+          <div className="sm:col-span-2 flex flex-wrap items-center gap-2 text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+            <span className="font-medium text-slate-600">Recargo sugerido:</span>
+            <select
+              value={markupCategoryId}
+              onChange={(e) => setMarkupCategoryId(e.target.value)}
+              className="px-2 py-1 bg-white border border-slate-300 rounded text-xs"
+            >
+              <option value="">Elegir categoría...</option>
+              {MARKUP_CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label} (+{c.minPct}–{c.maxPct}%)
+                </option>
+              ))}
+            </select>
+            {suggestedRange && (
+              <button
+                type="button"
+                onClick={() => setForm((prev) => ({ ...prev, salePrice: suggestedRange.recommendedPrice }))}
+                className="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded font-semibold cursor-pointer"
+              >
+                Rango S/ {suggestedRange.minPrice}–{suggestedRange.maxPrice} (Usar S/ {suggestedRange.recommendedPrice})
+              </button>
+            )}
           </div>
 
           <div className="sm:col-span-2 flex items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
