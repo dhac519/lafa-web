@@ -62,13 +62,24 @@ export const productsApi = {
   update: (id, body) => request(`/products/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   toggle: (id) => request(`/products/${id}/toggle`, { method: 'PATCH' }),
   restock: (id, body) => request(`/products/${id}/restock`, { method: 'POST', body: JSON.stringify(body) }),
+  batchRestock: (body) => request('/products/batch-restock', { method: 'POST', body: JSON.stringify(body) }),
   getAlerts: (days = 15) => request(`/products/alerts?days=${days}`),
 };
 
 export const salesApi = {
   create: (body) => request('/sales', { method: 'POST', body: JSON.stringify(body) }),
-  getAll: (page = 0) => request(`/sales?page=${page}&size=20`),
+  getAll: (notebookId = '', page = 0) => {
+    const params = new URLSearchParams({ page: String(page), size: '30' });
+    if (notebookId) params.append('notebookId', String(notebookId));
+    return request(`/sales?${params.toString()}`);
+  },
   cancel: (id) => request(`/sales/${id}/cancel`, { method: 'PATCH' }),
+};
+
+export const cashClosesApi = {
+  getToday: () => request('/cash-closes/today'),
+  close: (body) => request('/cash-closes', { method: 'POST', body: JSON.stringify(body) }),
+  getHistory: () => request('/cash-closes'),
 };
 
 export const movementsApi = {

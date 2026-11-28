@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { ShoppingCart, Package, BarChart3, Users } from 'lucide-react';
+import { ShoppingCart, ReceiptText, Package, Truck, BarChart3, Users } from 'lucide-react';
 import Navbar from './components/Navbar';
 import LoginPage from './pages/auth/LoginPage';
 import PosPage from './pages/pos/PosPage';
+import SalesPage from './pages/sales/SalesPage';
 import CatalogPage from './pages/catalog/CatalogPage';
+import BatchRestockPage from './pages/restock/BatchRestockPage';
 import MovementsPage from './pages/movements/MovementsPage';
 import UsersPage from './pages/users/UsersPage';
 
@@ -26,8 +28,10 @@ export default function App() {
 
   const tabs = [
     { id: 'pos', label: 'Caja (POS)', icon: ShoppingCart },
+    { id: 'sales', label: 'Ventas', icon: ReceiptText },
     { id: 'catalog', label: 'Cuadernos y Stock', icon: Package },
-    { id: 'movements', label: 'Caja y Reportes', icon: BarChart3 },
+    ...(user.role === 'ADMIN' ? [{ id: 'restock', label: 'Compras (Boletas)', icon: Truck }] : []),
+    { id: 'movements', label: 'Caja y Cierre', icon: BarChart3 },
     ...(user.role === 'ADMIN' ? [{ id: 'users', label: 'Usuarios', icon: Users }] : []),
   ];
 
@@ -43,7 +47,9 @@ export default function App() {
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 pb-24 md:pb-8">
         {activeTab === 'pos' && <PosPage />}
+        {activeTab === 'sales' && <SalesPage user={user} />}
         {activeTab === 'catalog' && <CatalogPage user={user} />}
+        {activeTab === 'restock' && user.role === 'ADMIN' && <BatchRestockPage />}
         {activeTab === 'movements' && <MovementsPage user={user} />}
         {activeTab === 'users' && user.role === 'ADMIN' && <UsersPage />}
       </main>
