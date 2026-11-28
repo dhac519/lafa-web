@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Store, LogIn } from 'lucide-react';
-import { authApi } from '../services/api';
+import { authApi } from '../../services/api';
 
 export default function LoginPage({ onLoginSuccess }) {
   const [email, setEmail] = useState('');
