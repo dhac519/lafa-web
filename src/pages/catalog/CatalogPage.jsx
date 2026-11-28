@@ -45,10 +45,37 @@ export default function CatalogPage({ user }) {
     }
   }
 
-  async function handleCreateProduct(data) {
+  async function handleSaveProduct(data, editingId) {
     setError('');
     try {
-      await productsApi.create(data);
+      if (editingId) {
+        await productsApi.update(editingId, data);
+      } else {
+        await productsApi.create(data);
+      }
+      await loadAll();
+      return true;
+    } catch (err) {
+      setError(err.message);
+      return false;
+    }
+  }
+
+  async function handleToggleProduct(product) {
+    if (!window.confirm(`¿Seguro que deseas desactivar "${product.name}"?`)) return;
+    setError('');
+    try {
+      await productsApi.toggle(product.id);
+      await loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleRestockProduct(productId, data) {
+    setError('');
+    try {
+      await productsApi.restock(productId, data);
       await loadAll();
       return true;
     } catch (err) {
@@ -85,7 +112,9 @@ export default function CatalogPage({ user }) {
         notebooks={notebooks}
         products={products}
         isAdmin={isAdmin}
-        onCreateProduct={handleCreateProduct}
+        onSaveProduct={handleSaveProduct}
+        onToggleProduct={handleToggleProduct}
+        onRestockProduct={handleRestockProduct}
       />
     </div>
   );

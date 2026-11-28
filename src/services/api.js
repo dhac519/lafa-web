@@ -60,6 +60,8 @@ export const productsApi = {
   },
   create: (body) => request('/products', { method: 'POST', body: JSON.stringify(body) }),
   update: (id, body) => request(`/products/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  toggle: (id) => request(`/products/${id}/toggle`, { method: 'PATCH' }),
+  restock: (id, body) => request(`/products/${id}/restock`, { method: 'POST', body: JSON.stringify(body) }),
   getAlerts: (days = 15) => request(`/products/alerts?days=${days}`),
 };
 
