@@ -1,0 +1,84 @@
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api/v1';
+
+function getToken() {
+  return localStorage.getItem('lafa_token');
+}
+
+async function request(path, options = {}) {
+  const token = getToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...options.headers,
+  };
+
+  const response = await fetch(`${API_URL}${path}`, {
+    ...options,
+    headers,
+  });
+
+  if (response.status === 401) {
+    localStorage.removeItem('lafa_token');
+    localStorage.removeItem('lafa_user');
+  }
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : null;
+
+  if (!response.ok) {
+    const validationMsg = data?.validationErrors
+      ? Object.values(data.validationErrors).join(', ')
+      : null;
+    throw new Error(validationMsg || data?.message || `Error ${response.status}`);
+  }
+
+  return data;
+}
+
+export const authApi = {
+  login: (body) => request('/auth/login', { method: 'POST', body: JSON.stringify(body) }),
+  register: (body) => request('/auth/register', { method: 'POST', body: JSON.stringify(body) }),
+};
+
+export const notebooksApi = {
+  getAll: () => request('/notebooks'),
+  create: (body) => request('/notebooks', { method: 'POST', body: JSON.stringify(body) }),
+  toggle: (id) => request(`/notebooks/${id}/toggle`, { method: 'PATCH' }),
+};
+
+export const productsApi = {
+  getAll: (notebookId = '', search = '') => {
+    const params = new URLSearchParams({ size: '100' });
+    if (notebookId) params.append('notebookId', notebookId);
+    if (search) params.append('search', search);
+    return request(`/products?${params.toString()}`);
+  },
+  create: (body) => request('/products', { method: 'POST', body: JSON.stringify(body) }),
+  update: (id, body) => request(`/products/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+  getAlerts: (days = 15) => request(`/products/alerts?days=${days}`),
+};
+
+export const salesApi = {
+  create: (body) => request('/sales', { method: 'POST', body: JSON.stringify(body) }),
+  getAll: (page = 0) => request(`/sales?page=${page}&size=20`),
+  cancel: (id) => request(`/sales/${id}/cancel`, { method: 'PATCH' }),
+};
+
+export const movementsApi = {
+  create: (body) => request('/movements', { method: 'POST', body: JSON.stringify(body) }),
+  getAll: (notebookId = '', page = 0) => {
+    const params = new URLSearchParams({ page: String(page), size: '20' });
+    if (notebookId) params.append('notebookId', notebookId);
+    return request(`/movements?${params.toString()}`);
+  },
+};
+
+export const reportsApi = {
+  getSummary: (startDate = '', endDate = '') => {
+    const params = new URLSearchParams();
+    if (startDate) params.append('startDate', startDate);
+    if (endDate) params.append('endDate', endDate);
+    const qs = params.toString();
+    return request(`/reports/summary${qs ? `?${qs}` : ''}`);
+  },
+};
