@@ -109,6 +109,7 @@ export default function CashCloseSection({ cashStatus, history, onCloseRegister 
             <thead className="bg-slate-50 text-slate-500 border-b">
               <tr>
                 <th className="py-2 px-2">Fecha</th>
+                <th className="py-2 px-2">Caja / Cuaderno</th>
                 <th className="py-2 px-2">Inicio (Ayer)</th>
                 <th className="py-2 px-2">Esperado</th>
                 <th className="py-2 px-2">Contado</th>
@@ -120,6 +121,7 @@ export default function CashCloseSection({ cashStatus, history, onCloseRegister 
               {history.map((c) => (
                 <tr key={c.id}>
                   <td className="py-2 px-2 font-medium">{c.closeDate}</td>
+                  <td className="py-2 px-2 font-semibold text-indigo-700">{c.notebookName || 'General'}</td>
                   <td className="py-2 px-2">S/ {Number(c.openingBalance).toFixed(2)}</td>
                   <td className="py-2 px-2">S/ {Number(c.expectedCash).toFixed(2)}</td>
                   <td className="py-2 px-2 font-semibold">S/ {Number(c.countedCash).toFixed(2)}</td>

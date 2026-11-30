@@ -85,9 +85,15 @@ export const customersApi = {
 };
 
 export const cashClosesApi = {
-  getToday: () => request('/cash-closes/today'),
+  getToday: (notebookId = '') => {
+    const qs = notebookId ? `?notebookId=${notebookId}` : '';
+    return request(`/cash-closes/today${qs}`);
+  },
   close: (body) => request('/cash-closes', { method: 'POST', body: JSON.stringify(body) }),
-  getHistory: () => request('/cash-closes'),
+  getHistory: (notebookId = '') => {
+    const qs = notebookId ? `?notebookId=${notebookId}` : '';
+    return request(`/cash-closes${qs}`);
+  },
 };
 
 export const movementsApi = {

@@ -48,6 +48,13 @@ export default function CreditsPage() {
   async function handlePay(e) {
     e.preventDefault();
     if (!selectedId || !payForm.amount) return;
+    if (selected && Number(payForm.amount) > Number(selected.pendingBalance)) {
+      setMessage({
+        type: 'error',
+        text: `El monto (S/ ${Number(payForm.amount).toFixed(2)}) no puede ser mayor a la deuda pendiente (S/ ${Number(selected.pendingBalance).toFixed(2)}).`,
+      });
+      return;
+    }
     setMessage(null);
     try {
       const updated = await customersApi.pay(selectedId, {
@@ -189,39 +196,59 @@ export default function CreditsPage() {
                     </div>
                   </div>
 
-                  <form onSubmit={handlePay} className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-sm bg-emerald-50/70 border border-emerald-200 p-3 rounded-xl">
-                    <input
-                      type="number"
-                      step="0.01"
-                      min="0.01"
-                      required
-                      placeholder="Monto abono S/"
-                      value={payForm.amount}
-                      onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })}
-                      className="px-3 py-2 bg-white border border-emerald-300 rounded-lg"
-                    />
-                    <select
-                      value={payForm.paymentMethod}
-                      onChange={(e) => setPayForm({ ...payForm, paymentMethod: e.target.value })}
-                      className="px-3 py-2 bg-white border border-emerald-300 rounded-lg"
-                    >
-                      <option value="CASH">Efectivo</option>
-                      <option value="TRANSFER">Yape / Transf.</option>
-                      <option value="CARD">Tarjeta</option>
-                    </select>
-                    <input
-                      type="text"
-                      placeholder="Nota (opc.)"
-                      value={payForm.notes}
-                      onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })}
-                      className="px-3 py-2 bg-white border border-emerald-300 rounded-lg"
-                    />
-                    <button
-                      type="submit"
-                      className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Wallet className="w-4 h-4" /> Cobrar Abono
-                    </button>
+                  <form onSubmit={handlePay} className="space-y-2 bg-emerald-50/70 border border-emerald-200 p-3 rounded-xl">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-emerald-900">Registrar Cobro / Abono</span>
+                      {Number(selected.pendingBalance) > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPayForm((prev) => ({
+                              ...prev,
+                              amount: String(Number(selected.pendingBalance).toFixed(2)),
+                            }))
+                          }
+                          className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg cursor-pointer"
+                        >
+                          Pagar Todo (S/ {Number(selected.pendingBalance).toFixed(2)})
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-sm">
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        max={Number(selected.pendingBalance) > 0 ? Number(selected.pendingBalance) : undefined}
+                        required
+                        placeholder="Monto abono S/"
+                        value={payForm.amount}
+                        onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })}
+                        className="px-3 py-2 bg-white border border-emerald-300 rounded-lg"
+                      />
+                      <select
+                        value={payForm.paymentMethod}
+                        onChange={(e) => setPayForm({ ...payForm, paymentMethod: e.target.value })}
+                        className="px-3 py-2 bg-white border border-emerald-300 rounded-lg"
+                      >
+                        <option value="CASH">Efectivo</option>
+                        <option value="TRANSFER">Yape / Transf.</option>
+                      </select>
+                      <input
+                        type="text"
+                        placeholder="Nota (opc.)"
+                        value={payForm.notes}
+                        onChange={(e) => setPayForm({ ...payForm, notes: e.target.value })}
+                        className="px-3 py-2 bg-white border border-emerald-300 rounded-lg"
+                      />
+                      <button
+                        type="submit"
+                        disabled={Number(selected.pendingBalance) <= 0}
+                        className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-semibold rounded-lg flex items-center justify-center gap-1.5 cursor-pointer"
+                      >
+                        <Wallet className="w-4 h-4" /> Cobrar Abono
+                      </button>
+                    </div>
                   </form>
                 </div>
 

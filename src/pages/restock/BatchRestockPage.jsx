@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Search, Receipt, Plus, Trash2, CheckCircle2, PackagePlus } from 'lucide-react';
 import { notebooksApi, productsApi } from '../../services/api';
 import { MARKUP_CATEGORIES, calcMarginPct, calcSuggestedRange } from '../../utils/markupSuggestions';
+import ProductFormModal from '../catalog/ProductFormModal';
 
 export default function BatchRestockPage() {
   const [notebooks, setNotebooks] = useState([]);
@@ -13,6 +14,20 @@ export default function BatchRestockPage() {
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState(null);
+  const [showCreateProduct, setShowCreateProduct] = useState(false);
+
+  async function handleCreateProduct(payload) {
+    try {
+      const created = await productsApi.create(payload);
+      const page = await productsApi.getAll(selectedNotebook, search);
+      setProducts(page.content || []);
+      addProduct(created);
+      return true;
+    } catch (err) {
+      setMessage({ type: 'error', text: err.message });
+      return false;
+    }
+  }
 
   useEffect(() => {
     notebooksApi.getAll().then(setNotebooks).catch(() => {});
@@ -115,7 +130,16 @@ export default function BatchRestockPage() {
       {/* Izquierda: Buscador de productos para agregar a la boleta */}
       <div className="lg:col-span-2 space-y-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
-          <h2 className="font-bold text-slate-800">1. Selecciona productos de la boleta</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-bold text-slate-800">1. Selecciona productos</h2>
+            <button
+              type="button"
+              onClick={() => setShowCreateProduct(true)}
+              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg flex items-center gap-1 cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Nuevo Producto
+            </button>
+          </div>
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
             <input
@@ -210,7 +234,6 @@ export default function BatchRestockPage() {
             >
               <option value="CASH">Efectivo</option>
               <option value="TRANSFER">Yape / Transferencia</option>
-              <option value="CARD">Tarjeta</option>
             </select>
           </div>
         </div>
@@ -391,6 +414,15 @@ export default function BatchRestockPage() {
           </button>
         </div>
       </form>
+
+      {showCreateProduct && (
+        <ProductFormModal
+          notebooks={notebooks}
+          product={null}
+          onClose={() => setShowCreateProduct(false)}
+          onSave={handleCreateProduct}
+        />
+      )}
     </div>
   );
 }

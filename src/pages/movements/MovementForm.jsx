@@ -70,7 +70,6 @@ export default function MovementForm({ notebooks, onCreateMovement }) {
         >
           <option value="CASH">Efectivo</option>
           <option value="TRANSFER">Yape / Transf.</option>
-          <option value="CARD">Tarjeta</option>
         </select>
 
         <div className="flex gap-2">

@@ -4,7 +4,6 @@ import { ShoppingCart, Trash2, CheckCircle2, UserPlus } from 'lucide-react';
 const PAYMENT_METHODS = [
   { id: 'CASH', label: 'Efectivo' },
   { id: 'TRANSFER', label: 'Yape / Transf.' },
-  { id: 'CARD', label: 'Tarjeta' },
   { id: 'CREDIT', label: 'Fiado' },
 ];
 
@@ -113,7 +112,7 @@ export default function CartTicket({
       <div className="border-t border-slate-200 pt-4 space-y-4">
         <div>
           <label className="block text-xs font-medium text-slate-500 mb-1.5">Método de Pago</label>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+          <div className="grid grid-cols-3 gap-1.5">
             {PAYMENT_METHODS.map((pm) => (
               <button
                 key={pm.id}

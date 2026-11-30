@@ -98,7 +98,6 @@ export default function SaleEditModal({ sale, onClose, onSaved }) {
               >
                 <option value="CASH">Efectivo</option>
                 <option value="TRANSFER">Yape / Transferencia</option>
-                <option value="CARD">Tarjeta</option>
                 <option value="CREDIT">Fiado (Crédito)</option>
               </select>
             </div>
