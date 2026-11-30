@@ -35,11 +35,11 @@ export default function UserForm({ loading, onCreateUser }) {
           className="px-3 py-2 border border-slate-300 rounded-lg text-sm"
         />
         <input
-          type="email"
+          type="text"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="Correo electrónico"
+          placeholder="Usuario o Correo (ej. ana)"
           className="px-3 py-2 border border-slate-300 rounded-lg text-sm"
         />
         <input

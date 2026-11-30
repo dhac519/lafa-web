@@ -43,13 +43,13 @@ export default function LoginPage({ onLoginSuccess }) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-1">Correo electrónico</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">Usuario o Correo</label>
             <input
-              type="email"
+              type="text"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@lafa.com"
+              placeholder="Ej. admin o admin@lafa.com"
               className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
           </div>
