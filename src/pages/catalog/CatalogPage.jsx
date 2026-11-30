@@ -45,6 +45,29 @@ export default function CatalogPage({ user }) {
     }
   }
 
+  async function handleUpdateNotebook(id, data) {
+    setError('');
+    try {
+      await notebooksApi.update(id, data);
+      await loadAll();
+      return true;
+    } catch (err) {
+      setError(err.message);
+      return false;
+    }
+  }
+
+  async function handleDeleteNotebook(nb) {
+    if (!window.confirm(`¿Eliminar el cuaderno "${nb.name}"?`)) return;
+    setError('');
+    try {
+      await notebooksApi.remove(nb.id);
+      await loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function handleSaveProduct(data, editingId) {
     setError('');
     try {
@@ -106,6 +129,8 @@ export default function CatalogPage({ user }) {
         notebooks={notebooks}
         isAdmin={isAdmin}
         onCreateNotebook={handleCreateNotebook}
+        onUpdateNotebook={handleUpdateNotebook}
+        onDeleteNotebook={handleDeleteNotebook}
       />
 
       <ProductSection

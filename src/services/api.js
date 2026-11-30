@@ -48,7 +48,9 @@ export const usersApi = {
 export const notebooksApi = {
   getAll: () => request('/notebooks'),
   create: (body) => request('/notebooks', { method: 'POST', body: JSON.stringify(body) }),
+  update: (id, body) => request(`/notebooks/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   toggle: (id) => request(`/notebooks/${id}/toggle`, { method: 'PATCH' }),
+  remove: (id) => request(`/notebooks/${id}`, { method: 'DELETE' }),
 };
 
 export const productsApi = {
