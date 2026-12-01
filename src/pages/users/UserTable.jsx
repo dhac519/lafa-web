@@ -1,6 +1,6 @@
-import { Users, Shield, UserCheck, UserX } from 'lucide-react';
+import { Users, Shield, UserCheck, UserX, KeyRound } from 'lucide-react';
 
-export default function UserTable({ users, onToggle }) {
+export default function UserTable({ users, onToggle, onChangePassword }) {
   return (
     <div className="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
       <div className="flex items-center gap-2">
@@ -47,12 +47,20 @@ export default function UserTable({ users, onToggle }) {
                   )}
                 </td>
                 <td className="py-2.5 px-3 text-right">
-                  <button
-                    onClick={() => onToggle(u.id)}
-                    className="text-xs font-semibold px-3 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 cursor-pointer"
-                  >
-                    {u.active ? 'Desactivar' : 'Activar'}
-                  </button>
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      onClick={() => onChangePassword(u)}
+                      className="text-xs font-semibold px-2.5 py-1 rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50 inline-flex items-center gap-1 cursor-pointer"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" /> Clave
+                    </button>
+                    <button
+                      onClick={() => onToggle(u.id)}
+                      className="text-xs font-semibold px-3 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 cursor-pointer"
+                    >
+                      {u.active ? 'Desactivar' : 'Activar'}
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

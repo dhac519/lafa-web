@@ -43,6 +43,8 @@ export const usersApi = {
   getAll: () => request('/users'),
   create: (body) => request('/users', { method: 'POST', body: JSON.stringify(body) }),
   toggle: (id) => request(`/users/${id}/toggle`, { method: 'PATCH' }),
+  changePassword: (id, newPassword) =>
+    request(`/users/${id}/password`, { method: 'PATCH', body: JSON.stringify({ newPassword }) }),
 };
 
 export const notebooksApi = {

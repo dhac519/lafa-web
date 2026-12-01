@@ -10,8 +10,8 @@ const PAYMENT_LABELS = {
   CREDIT: 'Fiado',
 };
 
-export default function SalesPage({ user }) {
-  const isAdmin = user?.role === 'ADMIN';
+export default function SalesPage() {
+  const isAdmin = true;
   const [notebooks, setNotebooks] = useState([]);
   const [sales, setSales] = useState([]);
   const [selectedNotebook, setSelectedNotebook] = useState('');

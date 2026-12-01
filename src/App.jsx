@@ -33,9 +33,9 @@ export default function App() {
     { id: 'sales', label: 'Ventas', icon: ReceiptText },
     { id: 'credits', label: 'Fiados', icon: HandCoins },
     { id: 'catalog', label: 'Cuadernos y Stock', icon: Package },
-    ...(user.role === 'ADMIN' ? [{ id: 'restock', label: 'Compras (Boletas)', icon: Truck }] : []),
-    ...(user.role === 'ADMIN' ? [{ id: 'movements', label: 'Caja y Cierre', icon: Lock }] : []),
-    ...(user.role === 'ADMIN' ? [{ id: 'dashboard', label: 'Dashboard Global', icon: LayoutDashboard }] : []),
+    { id: 'restock', label: 'Compras (Boletas)', icon: Truck },
+    { id: 'movements', label: 'Caja y Cierre', icon: Lock },
+    { id: 'dashboard', label: 'Dashboard Global', icon: LayoutDashboard },
     ...(user.role === 'ADMIN' ? [{ id: 'users', label: 'Usuarios', icon: Users }] : []),
   ];
 
@@ -54,9 +54,9 @@ export default function App() {
         {activeTab === 'sales' && <SalesPage user={user} />}
         {activeTab === 'credits' && <CreditsPage />}
         {activeTab === 'catalog' && <CatalogPage user={user} />}
-        {activeTab === 'restock' && user.role === 'ADMIN' && <BatchRestockPage />}
+        {activeTab === 'restock' && <BatchRestockPage />}
         {activeTab === 'movements' && <MovementsPage user={user} />}
-        {activeTab === 'dashboard' && user.role === 'ADMIN' && <DashboardPage />}
+        {activeTab === 'dashboard' && <DashboardPage />}
         {activeTab === 'users' && user.role === 'ADMIN' && <UsersPage />}
       </main>
     </div>

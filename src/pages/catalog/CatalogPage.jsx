@@ -4,8 +4,8 @@ import StockAlerts from './StockAlerts';
 import NotebookSection from './NotebookSection';
 import ProductSection from './ProductSection';
 
-export default function CatalogPage({ user }) {
-  const isAdmin = user?.role === 'ADMIN';
+export default function CatalogPage() {
+  const isAdmin = true;
   const [notebooks, setNotebooks] = useState([]);
   const [products, setProducts] = useState([]);
   const [alerts, setAlerts] = useState({ lowStockProducts: [], expiringSoonProducts: [] });

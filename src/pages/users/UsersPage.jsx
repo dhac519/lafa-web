@@ -44,6 +44,18 @@ export default function UsersPage() {
     }
   }
 
+  async function handleChangePassword(user) {
+    const newPassword = window.prompt(`Nueva contraseña para ${user.name} (mínimo 6 caracteres):`);
+    if (!newPassword) return;
+    setError('');
+    try {
+      await usersApi.changePassword(user.id, newPassword);
+      window.alert(`¡Contraseña de ${user.name} actualizada!`);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   return (
     <div className="space-y-6">
       {error && (
@@ -54,7 +66,7 @@ export default function UsersPage() {
 
       <UserForm loading={loading} onCreateUser={handleCreateUser} />
 
-      <UserTable users={users} onToggle={handleToggle} />
+      <UserTable users={users} onToggle={handleToggle} onChangePassword={handleChangePassword} />
     </div>
   );
 }

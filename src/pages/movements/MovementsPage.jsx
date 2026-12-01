@@ -3,8 +3,8 @@ import { Lock, Wallet, TrendingUp, TrendingDown, Smartphone } from 'lucide-react
 import { cashClosesApi, notebooksApi } from '../../services/api';
 import CashCloseSection from './CashCloseSection';
 
-export default function MovementsPage({ user }) {
-  const isAdmin = user?.role === 'ADMIN';
+export default function MovementsPage() {
+  const isAdmin = true;
   const [notebooks, setNotebooks] = useState([]);
   const [selectedNotebook, setSelectedNotebook] = useState('');
   const [cashStatus, setCashStatus] = useState(null);
